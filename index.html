@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tomy Ai Chat</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nexa:wght@400;700&display=swap');
+        
+        /* === BASE STYLES - DARK MODE DEFAULT === */
+        :root {
+            --body-bg: #000;
+            --chat-container-bg: #333;
+            --header-bg: #111;
+            --chat-bg: #111;
+            --border-color: #444;
+            --text-color: white;
+            --ai-bubble-bg: #222;
+            --user-bubble-bg: #373737; /* Slightly darker for user to stand out */
+            --input-bg: #111;
+            --input-border: #444;
+            --placeholder-color: #bbb;
+            --button-bg: #222;
+            --button-hover-bg: #555;
+            --typing-indicator-bg: #222;
+            --typing-dot-color: #888;
+        }
+
+        /* === LIGHT MODE STYLES === */
+        body.light-mode {
+            --body-bg: #f0f0f0;
+            --chat-container-bg: #fff;
+            --header-bg: #e0e0e0;
+            --chat-bg: #f9f9f9;
+            --border-color: #ccc;
+            --text-color: #333;
+            --ai-bubble-bg: #e5e5e5;
+            --user-bubble-bg: #dcf8c6; /* WhatsApp light green style */
+            --input-bg: #fff;
+            --input-border: #ccc;
+            --placeholder-color: #999;
+            --button-bg: #4CAF50;
+            --button-hover-bg: #45a049;
+            --typing-indicator-bg: #e0e0e0;
+            --typing-dot-color: #666;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--body-bg);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .chat-container {
+            width: 100%;
+            height: 100vh;
+            background-color: var(--chat-container-bg);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transition: background-color 0.3s;
+        } 
+        .chat-header {
+            background-color: var(--header-bg);
+            padding: 0.6rem 0.6rem 0.6rem 1rem;
+            display: flex;
+            align-items: center;
+            position: relative;
+            transition: background-color 0.3s;
+        }
+        .chat-header img {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 0.8rem;
+            border: 2px solid var(--border-color);
+        }
+        .chat-header .user-name {
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--text-color);
+            flex: 1;
+            transition: color 0.3s;
+        }
+        .chat-header .settings {
+            margin-left: auto;
+            cursor: pointer;
+            font-size: 1rem;
+            color: var(--text-color);
+            border-radius: 5px;
+            padding: 0.2rem 0.4rem;
+            background-color: var(--header-bg);
+            outline: none;
+            border: 1px solid transparent;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 0.2rem;
+            font-size: 0.8rem;
+            color: var(--typing-dot-color);
+            background-color: var(--typing-indicator-bg);
+            padding: 0.4rem 0.6rem;
+            border-radius: 5px;
+            margin-left: 0.6rem;
+            margin-right: 0.8rem;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .typing-indicator .dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--typing-dot-color);
+            border-radius: 50%;
+            animation: blink 1s infinite;
+            transition: background-color 0.3s;
+        }
+        .typing-indicator .dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator .dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+        .chat-box {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--chat-bg);
+            position: relative;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+        .chat-box .default-text {
+            font-family: 'Nexa', sans-serif;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.6rem;
+            text-align: center;
+            font-weight: bold;
+            color: var(--text-color);
+            transition: color 0.3s;
+        }
+        .message {
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .message.user {
+            align-items: flex-end;
+        }
+        .message p {
+            display: inline-block;
+            max-width: 70%;
+            padding: 0.8rem;
+            border-radius: 10px;
+            margin: 0;
+            word-wrap: break-word;
+            font-size: 0.9rem;
+            background-color: var(--ai-bubble-bg);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .message.user p {
+            background-color: var(--user-bubble-bg);
+        }
+        .input-container {
+            display: flex;
+            padding: 0.8rem;
+            background-color: var(--header-bg);
+            gap: 0.5rem;
+            transition: background-color 0.3s;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 0.8rem 0.85rem;
+            border: 1px solid var(--input-border);
+            border-radius: 15px;
+            background-color: var(--input-bg);
+            font-size: 1rem;
+            color: var(--text-color);
+            transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+        }
+        input[type="text"]::placeholder {
+            color: var(--placeholder-color);
+            font-style: italic;
+        }
+        button {
+            padding: 0.5rem 0.4rem;
+            background-color: var(--button-bg);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            color: white;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: var(--button-hover-bg);
+        }
+        
+        /* Light Mode Button Styling */
+        body.light-mode .input-container button {
+            color: white;
+        }
+
+        pre {
+            background-color: var(--ai-bubble-bg);
+            padding: 0.8rem;
+            border-radius: 5px;
+            overflow-x: auto;
+            transition: background-color 0.3s;
+        }
+        code {
+            font-family: 'Courier New', Courier, monospace;
+            color: #0f0; /* Keeping code color distinct, adjust if needed */
+        }
+
+        /* Settings Menu */
+        .settings-menu {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: var(--header-bg);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            transition: background-color 0.3s;
+        }
+        .settings-menu .menu-title {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--text-color);
+            margin-bottom: 2rem;
+            margin-top: -3rem;
+            transition: color 0.3s;
+        }
+        .settings-menu button {
+            display: block;
+            width: 80%;
+            margin-bottom: 1rem;
+            background-color: var(--ai-bubble-bg);
+            border: none;
+            border-radius: 10px;
+            padding: 1rem;
+            cursor: pointer;
+            color: var(--text-color);
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .settings-menu button:hover {
+            background-color: var(--button-hover-bg);
+            color: var(--text-color);
+        }
+        .settings-menu .back-button {
+            margin-top: 2rem;
+        }
+    </style>
+</head>
+<body class="dark-mode"> <div class="chat-container" id="chat-container">
+        <div class="chat-header">
+            <img src="https://files.catbox.moe/02pdcy.jpg" alt="Tomy Ai Avatar">
+            <div class="user-name" style="transform: translate(-4.5px, 0px); position: relative;">Tomy Ai</div>
+            <div class="typing-indicator" id="typing-indicator" style="display: none; transform: translate(5px, 0px); position: relative;">
+                <div class="dot" style="transform: translate(2.5px, 0px); position: relative;"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+            <span class="settings" onclick="toggleSettingsMenu(event)">☰</span>
+            <div class="settings-menu" id="settings-menu">
+                <div class="menu-title">M E N U</div>
+                <button id="mode-toggle" onclick="toggleMode()">☀️ Mode Terang</button>
+                <button onclick="resetChat()">Reset Chat</button>
+                <button onclick="window.open('https://forms.gle/NGCwRZhYryVsGtiD7', '_blank')">Feedback</button>
+                <button class="back-button" onclick="toggleSettingsMenu(event)">Kembali</button>
+            </div>
+        </div>
+        <div class="chat-box" id="chat-box">
+            <div class="default-text" id="default-text">
+                <b>Ada Yang Bisa Saya Bantu?</b>
+                <div class="sub-text"></div>
+            </div>
+        </div>
+        <div class="input-container">
+            <input type="text" id="user-input" placeholder="Ketik pesan" onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()">Kirim</button>
+        </div>
+    </div>
+
+    <script>
+        const API_KEYS = [
+          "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",
+           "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",
+            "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",
+            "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",
+            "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",
+            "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",
+            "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",
+            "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",
+            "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",
+            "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",
+            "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",
+            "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",
+            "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",
+            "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",
+            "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"
+        ];
+        let currentApiKeyIndex = 0;
+
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const defaultText = document.getElementById('default-text');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const settingsMenu = document.getElementById('settings-menu');
+        const body = document.body;
+        const modeToggleBtn = document.getElementById('mode-toggle');
+
+        let conversationHistory = [];
+        conversationHistory.push({
+            role: "system",
+            // Persona yang telah diperbarui
+            content: "Kamu asisten Teman Virtual bernama Tomy Ai. Jawab ringkas atau singkat & akurat & super cepat & anti eror & emoji, jelas, text rapi, pahami Bhs Indonesia & pahami kata sebelumnya & jawab. Kamu harus bisa menyesuaikan percakapan dan mematuhi perintah."
+        });
+
+      // --- Mode Toggle Function ---
+        function toggleMode() {
+            if (body.classList.contains('light-mode')) {
+                body.classList.remove('light-mode');
+                localStorage.setItem('mode', 'dark');
+                modeToggleBtn.innerHTML = '☀️ Mode Terang';
+            } else {
+                body.classList.add('light-mode');
+                localStorage.setItem('mode', 'light');
+                modeToggleBtn.innerHTML = '🌙 Mode Gelap';
+            }
+        }
+
+      function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+            defaultText.classList.add('hidden');
+            appendMessage('user', message);
+            conversationHistory.push({ role: "user", content: message });
+            userInput.value = '';
+            typingIndicator.style.display = 'flex';
+
+            const creatorQuestion = "siapa pencipta mu";
+            const hardcodedAnswer = "Tomy adista sanjaya";
+
+            // Logika Hardcoded Response untuk menghemat API Key
+            if (message.toLowerCase().includes(creatorQuestion.toLowerCase())) {
+                setTimeout(() => {
+                    typingIndicator.style.display = 'none';
+                    conversationHistory.push({ role: "assistant", content: hardcodedAnswer });
+                    appendMessage('system', formatResponse(hardcodedAnswer));
+                    localStorage.setItem('conversationHistory', JSON.stringify(conversationHistory));
+                }, 500);
+
+            } else {
+                // Gunakan API untuk semua pertanyaan lainnya
+                setTimeout(async () => {
+                    try {
+                        const response = await fetchFromOpenRouterAI(conversationHistory);
+                        typingIndicator.style.display = 'none';
+                        conversationHistory.push({ role: "assistant", content: response });
+                        appendMessage('system', formatResponse(response));
+                        localStorage.setItem('conversationHistory', JSON.stringify(conversationHistory));
+                    } catch (error) {
+                        typingIndicator.style.display = 'none';
+                        console.error('Error:', error);
+                    }
+                }, 500);
+            }
+        }
+
+        function appendMessage(sender, message) {
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('message', sender);
+            const textElement = document.createElement('p');
+            textElement.innerHTML = message;
+            messageElement.appendChild(textElement);
+            chatBox.appendChild(messageElement);                               
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') sendMessage();
+        }
+
+        function formatResponse(response) {
+            // Logika formatting respons (tetap)
+            response = response.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+            response = response.replace(/\*/g, '');
+            response = response.replace(/\n\n/g, "<br><br>");
+            response = response.replace(/\n/g, "<br>");
+            response = response.replace(/\n\n/g, "</p><p>");
+            response = response.replace(/:([^:\s]*https?:\/\/[^:\s]*)|:([^:\s]+)/g, ':$1<br>$2');
+            response = response.replace(/\.(\d+)|\.([^.\s]*https?:\/\/[^.\s]*)|\.([^.\s]+)/g, '.$1$2<br>$3');
+            response = response.replace(/\n/g, "<br>");
+            response = response.replace(/```(.*?\n.*?)```/gs, '<pre><code>$1</code></pre>');
+            response = response.replace(/\\\[(.*?)\\\]/gs, '$$$$\n$1\n$$$$');
+            response = response.replace(/\\$$(.*?)\\$$/gs, '$$\n$1\n$$');
+
+            if (response.includes('- ')) {
+                response = response.replace(/- (.*?)(<br>|$)/g, '<li>$1</li>');
+                response = response.replace(/<li>.*?<\/li>/g, function(match) {
+                    return match.replace(/<br>/g, '');
+                });
+                response = response.replace(/(<li>.*?<\/li>)+/g, function(match) {
+                    return '<ul>' + match + '</ul>';
+                });
+            }
+            return response;
+        }
+
+        function fetchFromOpenRouterAI(messages) {
+            return new Promise((resolve, reject) => {
+                const tryNextKey = () => {
+                    const currentKey = API_KEYS[currentApiKeyIndex % API_KEYS.length];
+                    currentApiKeyIndex++;
+
+                   fetch("https://openrouter.ai/api/v1/chat/completions", {
+                        method: "POST",
+                        headers: {
+                            "Authorization": `Bearer ${currentKey}`,
+                            "HTTP-Referer": "<YOUR_SITE_URL>",
+                            "X-Title": "<YOUR_SITE_NAME>",
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            "model": "google/gemma-3-27b-it:free",
+                            "messages": messages,
+                            "temperature": 0.2,
+                            "stop": ["</s>"],
+                            "truncate": true
+                        })
+                    })
+                    .then(response => {
+                        if (!response.ok) throw new Error('Maaf Server Penuh');
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data && data.choices && data.choices.length > 0) {
+                            resolve(data.choices[0].message.content);
+                        } else {
+                            throw new Error('eror code 402');
+                        }
+                    })
+                    .catch(err => {
+                        console.warn(`API Key "${currentKey}" gagal, mencoba yang berikutnya...`);
+                        // Hanya mencoba key berikutnya jika masih ada key yang belum dicoba dalam satu siklus
+                        if (currentApiKeyIndex < API_KEYS.length * 2) { 
+                             tryNextKey(); 
+                        } else {
+                            reject(new Error("Semua kunci API gagal. Silakan coba lagi nanti."));
+                        }
+                    });
+                };
+
+                tryNextKey();
+            });
+        }
+
+        function resetChat() {
+            chatBox.innerHTML = '';
+            defaultText.classList.remove('hidden');
+            defaultText.innerHTML = '<b>Ada yang bisa saya bantu?</b>';
+            conversationHistory = [conversationHistory[0]]; // Simpan pesan sistem
+            localStorage.removeItem('conversationHistory');
+        }
+
+        function toggleSettingsMenu(event) {
+            event.stopPropagation();
+            settingsMenu.style.display = settingsMenu.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        // --- Inisialisasi Mode dan Riwayat Chat saat memuat halaman ---
+        window.addEventListener('DOMContentLoaded', () => {
+            // Inisialisasi Mode
+            const savedMode = localStorage.getItem('mode');
+            if (savedMode === 'light') {
+                body.classList.add('light-mode');
+                modeToggleBtn.innerHTML = '🌙 Mode Gelap';
+            } else {
+                body.classList.remove('light-mode');
+                modeToggleBtn.innerHTML = '☀️ Mode Terang';
+            }
+
+            // Inisialisasi Riwayat Chat
+            const savedHistory = localStorage.getItem('conversationHistory');
+            if (savedHistory) {
+                try {
+                    // Hanya muat jika riwayatnya lebih dari pesan sistem awal
+                    const parsedHistory = JSON.parse(savedHistory);
+                    if (parsedHistory.length > 1) {
+                        conversationHistory = parsedHistory;
+                        chatBox.innerHTML = '';
+                        defaultText.classList.add('hidden');
+                        for (const message of conversationHistory) {
+                            if (message.role === 'user') {
+                                appendMessage('user', message.content);
+                            } else if (message.role === 'assistant') {
+                                // Pastikan pesan sistem tidak ditampilkan sebagai bubble chat
+                                if (message.content !== conversationHistory[0].content) {
+                                     appendMessage('system', formatResponse(message.content));
+                                }
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.error("Gagal memuat riwayat chat dari localStorage:", e);
+                    localStorage.removeItem('conversationHistory'); // Hapus data yang rusak
+                }
+            }
+        });
+    </script>
+
+</body></html>
